@@ -1,0 +1,93 @@
+create database OLA;
+use OLA;
+
+create table Bookings(
+Date varchar(100),
+	Time varchar(100),
+	Booking_ID varchar(100),
+	Booking_Status varchar(100),
+	Customer_ID varchar(100),
+	Vehicle_Type varchar(100),
+	Pickup_Location  varchar(100),
+	Drop_Location  varchar(100),
+	V_TAT varchar(100),
+	C_TAT varchar(100),
+	Canceled_Rides_by_Customer varchar(100),
+	Canceled_Rides_by_Driver varchar(100),
+	Incomplete_Rides varchar(100),
+	Incomplete_Rides_Reason varchar(100),
+	Booking_Value	int,
+    Payment_Method	varchar(100),
+    Ride_Distance int,
+	Driver_Ratings	varchar(100),
+    Customer_Rating varchar(100),
+    Vehicle_Images varchar(1000));
+
+    
+    
+    LOAD DATA INFILE "C:/ProgramData/MySQL/MySQL Server 8.0/Uploads/Bookings-100000-Rows.csv"
+INTO TABLE Bookings
+FIELDS TERMINATED BY ',' 
+OPTIONALLY ENCLOSED BY '"'
+LINES TERMINATED BY '\r\n'
+ignore 1 rows;
+
+describe bookings;
+
+select Date from bookings;
+SET sql_safe_updates = 0;
+
+UPDATE bookings
+SET Date = CASE
+    WHEN Date LIKE '%-%' THEN date_format(str_to_date(Date, '%d-%m-%Y'), '%Y-%m-%d')
+    ELSE NULL
+END;
+
+ALTER table bookings
+modify column Date date;
+
+ALTER table bookings
+modify column Time time;
+
+select * from bookings;
+
+-- Retrieve all successful bookings:
+select * from bookings
+where Booking_Status="Success";
+
+ -- Find the average ride distance for each vehicle type:
+select Vehicle_Type , avg (Ride_distance) as avg_ride from bookings
+group by Vehicle_Type;
+
+--  Get the total number of cancelled rides by customers:
+select count(* ) from bookings
+where Booking_Status="Canceled_Rides_by_Customer"; 
+
+-- List the top 5 customers who booked the highest number of rides:
+select Customer_ID ,count(Booking_ID) as top_customers from bookings
+group by Customer_ID
+limit 5;
+
+-- Get the number of rides cancelled by drivers due to personal and car-related issues:
+select  count(*) from bookings
+where Canceled_Rides_by_Driver ="Personal & Car related issue";
+
+-- Find the maximum and minimum driver ratings for Prime Sedan bookings:
+select max(Driver_Ratings) as max_rating , min(Driver_Ratings) as min_rating , Vehicle_Type from bookings
+where Vehicle_Type="Prime Sedan";
+
+-- Retrieve all rides where payment was made using UPI:
+select * from bookings
+where Payment_Method="UPI";
+
+-- Find the average customer rating per vehicle type:
+select Vehicle_Type, avg(Customer_Rating) from bookings
+group by Vehicle_Type;
+
+-- Calculate the total booking value of rides completed successfully:
+select sum(Booking_Value) as total_booking_value from bookings
+where Booking_Status="Success";
+
+ -- List all incomplete rides along with the reason:
+select Incomplete_Rides, Incomplete_Rides_Reason from bookings
+where Incomplete_Rides="yes";
